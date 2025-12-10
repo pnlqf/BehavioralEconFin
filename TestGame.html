@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Game - Behavioural Finance</title>
+    <!-- Plotly.js library for professional financial charts -->
+    <script src="https://cdn.plot.ly/plotly-2.26.0.min.js"></script>
+    <style type="text/css">
+        /* Mobile responsive styles */
+        @media (max-width: 768px) {
+            .trading-game-container {
+                padding: 10px !important;
+            }
+
+            .trading-game-container h2 {
+                font-size: 18px !important;
+            }
+
+            .trading-game-container h3 {
+                font-size: 16px !important;
+            }
+
+            .status-panel {
+                flex-direction: column !important;
+                align-items: flex-start !important;
+            }
+
+            .status-panel > div {
+                margin: 5px 0 !important;
+                width: 100% !important;
+                font-size: 14px !important;
+            }
+
+            .game-button {
+                width: 100% !important;
+                margin: 5px 0 !important;
+                padding: 12px 15px !important;
+                font-size: 15px !important;
+            }
+
+            .chart-container {
+                padding: 10px !important;
+                margin: 10px 0 !important;
+            }
+
+            #priceChart {
+                height: 280px !important;
+            }
+
+            .input-field {
+                width: 100% !important;
+                box-sizing: border-box !important;
+            }
+
+            .strategy-reminder {
+                font-size: 13px !important;
+                padding: 10px !important;
+            }
+
+            .info-box {
+                padding: 12px !important;
+                font-size: 14px !important;
+            }
+
+            .info-box p, .info-box li {
+                font-size: 13px !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="trading-game-container" style="max-width: 800px; margin: 0 auto; font-family: Arial, sans-serif; padding: 20px;">
+    <div id="strategySetup">
+        <h2>Trading Game - Set Your Strategy</h2>
+
+        <div class="info-box" style="background-color: #fff9e6; border: 1px solid #ffa500; padding: 20px; margin-bottom: 20px; border-radius: 5px;">
+            <h3>Create Your Strategy</h3>
+
+            <p>Now you must set your trading strategy before the game begins.</p>
+
+            <div id="softCommitmentMessage" style="display: none; background-color: #e7f3ff; border: 1px solid #2196F3; padding: 15px; margin: 15px 0; border-radius: 5px;">
+                <p style="margin: 0;"><strong>Note:</strong> You will be able to continue playing even if you reach these boundaries. The boundaries are just guidelines for your strategy.</p>
+            </div>
+
+            <div style="margin: 20px 0;">
+                <label for="upperBound" style="display: block; margin-bottom: 10px;">
+                    <strong>Upper Bound (Take Profit):</strong><br>
+                    At what percentage gain do you want to stop and take profits?<br>
+                    <small>Enter a value between 1 and 75 (e.g., "20" for +20% gain)</small>
+                </label>
+                <input class="input-field" id="upperBound" max="75" min="1" placeholder="e.g., 20" style="width: 200px; padding: 8px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px;" type="number">
+                <span style="margin-left: 5px;">%</span>
+            </div>
+
+            <div style="margin: 20px 0;">
+                <label for="lowerBound" style="display: block; margin-bottom: 10px;">
+                    <strong>Lower Bound (Stop Loss):</strong><br>
+                    At what percentage loss do you want to stop and cut your losses?<br>
+                    <small>Enter a value between 1 and 75 (e.g., "10" for -10% loss, minus sign optional)</small>
+                </label>
+                <input class="input-field" id="lowerBound" max="75" min="1" placeholder="e.g., 10" style="width: 200px; padding: 8px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px;" type="number">
+                <span style="margin-left: 5px;">%</span>
+            </div>
+            <button onclick="setStrategy()" class="game-button" style="background-color: #4CAF50; color: white; padding: 15px 30px; font-size: 16px; border: none; border-radius: 5px; cursor: pointer; margin-top: 10px;">Start Game</button>
+        </div>
+    </div>
+
+    <div id="gameInterface" style="display: none;">
+        <h2>Trading Game</h2>
+
+        <div class="strategy-reminder" id="strategyReminder" style="margin: 20px 0; padding: 15px; background-color: #fff3cd; border: 2px solid #ffc107; border-radius: 5px;">
+            <strong>Your Strategy:</strong> <span id="strategyText"></span>
+        </div>
+
+        <div style="background-color: #f5f5f5; border: 2px solid #333; padding: 20px; margin-bottom: 20px; border-radius: 8px;">
+            <div class="status-panel" style="display: flex; justify-content: space-between; flex-wrap: wrap;">
+                <div style="margin: 10px;">
+                    <div id="periodDisplay" style="font-size: 18px; font-weight: bold;">Period 0 of 20</div>
+                </div>
+
+                <div style="margin: 10px;">
+                    <div id="currentValue" style="font-size: 18px;">Current Value: <strong>$100.00</strong></div>
+                </div>
+
+                <div style="margin: 10px;">
+                    <div id="currentReturn" style="font-size: 18px;">Return: <strong>0.00%</strong></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="periodInfo" style="margin: 20px 0; padding: 15px; background-color: #e3f2fd; border-radius: 5px;">Period information will appear here.</div>
+
+        <div class="chart-container" style="background-color: #ffffff; border: 2px solid #bdc3c7; padding: 20px; margin: 20px 0; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+            <div id="priceChart" style="width: 100%; height: 400px;"></div>
+        </div>
+
+        <div id="gameControls" style="margin: 30px 0; text-align: center;">
+            <p style="font-size: 15px; color: #555; margin-bottom: 15px;"><strong>You can stop and take your payoff at any time.</strong></p>
+            <button onclick="nextPeriod()" class="game-button" style="background-color: #2196F3; color: white; padding: 15px 40px; font-size: 18px; border: none; border-radius: 5px; cursor: pointer; margin: 10px;">Continue (Next Period)</button>
+            <button onclick="stopGame()" class="game-button" style="background-color: #28a745; color: white; padding: 15px 40px; font-size: 18px; border: none; border-radius: 5px; cursor: pointer; margin: 10px;">Stop and Take Payoff</button>
+        </div>
+
+        <div style="background-color: #fafafa; border: 1px solid #ddd; padding: 15px; margin-top: 30px; border-radius: 5px; max-height: 300px; overflow-y: auto;">
+            <div id="priceHistory">Price history will appear here.</div>
+        </div>
+    </div>
+
+    <div id="finalResults" style="display: none;"></div>
+
+    <div id="boundaryWarningModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.5); z-index: 9999; justify-content: center; align-items: center;">
+        <div style="background-color: white; padding: 30px; border-radius: 10px; max-width: 500px; margin: 20px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);">
+            <h3 style="margin-top: 0; color: #d32f2f;">Boundary Reached</h3>
+
+            <p id="boundaryWarningText" style="font-size: 16px; line-height: 1.6; color: #333;"></p>
+
+            <div style="display: flex; justify-content: flex-end; gap: 15px; margin-top: 25px;">
+                <button onclick="handleBoundaryWarning(false)" style="background-color: #dc3545; color: white; padding: 12px 25px; font-size: 16px; border: none; border-radius: 5px; cursor: pointer;">Stop Game</button>
+                <button onclick="handleBoundaryWarning(true)" style="background-color: #28a745; color: white; padding: 12px 25px; font-size: 16px; border: none; border-radius: 5px; cursor: pointer;">Continue Playing</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================================================
+// TRADING GAME - Geometric Brownian Motion with Strategy Commitment
+// ============================================================================
+
+var gameState = {
+    initialValue: 100,
+    currentValue: 100,
+    currentPeriod: 0,
+    maxPeriods: 20,
+    periodMeanReturn: 0.01,      // 1% per period
+    periodVolatility: 0.10,      // 10% per period
+    upperBound: null,
+    lowerBound: null,
+    isGameStarted: false,
+    isGameOver: false,
+    priceHistory: [100],
+    decisionHistory: [],
+    strategyViolations: [],
+    exitReason: null,
+    exitPeriod: null,
+    finalReturn: 0,
+    showSoftCommitmentMessage: false,
+    boundaryWarningShown: false
+};
+
+// ============================================================================
+// GEOMETRIC BROWNIAN MOTION
+// ============================================================================
+
+function generateNormalRandom() {
+    var u1 = Math.random();
+    var u2 = Math.random();
+    var z0 = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+    return z0;
+}
+
+function calculateNextPrice(currentPrice) {
+    var mu = gameState.periodMeanReturn;
+    var sigma = gameState.periodVolatility;
+    var randomShock = generateNormalRandom();
+    var drift = (mu - 0.5 * sigma * sigma);
+    var diffusion = sigma * randomShock;
+    var newPrice = currentPrice * Math.exp(drift + diffusion);
+    return newPrice;
+}
+
+// ============================================================================
+// STRATEGY SETUP
+// ============================================================================
+
+function setStrategy() {
+    console.log('setStrategy() called');
+
+    var upperInput = document.getElementById('upperBound');
+    var lowerInput = document.getElementById('lowerBound');
+
+    if (!upperInput || !lowerInput) {
+        alert('Error: Could not find input fields.');
+        return;
+    }
+
+    var upper = parseFloat(upperInput.value);
+    var lower = parseFloat(lowerInput.value);
+
+    if (isNaN(upper) || isNaN(lower)) {
+        alert('Please enter valid numbers for both bounds.');
+        return;
+    }
+
+    if (upper <= 0) {
+        alert('Upper bound must be positive (e.g., 20 for +20%).');
+        return;
+    }
+
+    if (upper > 75) {
+        alert('Upper bound cannot exceed 75%. Please enter a value between 1 and 75.');
+        return;
+    }
+
+    // Automatically make lower bound negative if positive value entered
+    if (lower > 0) {
+        lower = -lower;
+        console.log('Lower bound converted to negative:', lower);
+    }
+
+    if (lower === 0) {
+        alert('Lower bound cannot be zero. Please enter a value greater than 0 (e.g., 10 for -10%).');
+        return;
+    }
+
+    if (lower < -75) {
+        alert('Lower bound cannot be less than -75%. Please enter a value between 1 and 75.');
+        return;
+    }
+
+    if (lower >= upper) {
+        alert('Lower bound must be less than upper bound.');
+        return;
+    }
+
+    gameState.upperBound = upper;
+    gameState.lowerBound = lower;
+
+    console.log('Strategy set:', gameState.upperBound, gameState.lowerBound);
+
+    var strategySetup = document.getElementById('strategySetup');
+    var gameInterface = document.getElementById('gameInterface');
+
+    if (strategySetup) strategySetup.style.display = 'none';
+    if (gameInterface) gameInterface.style.display = 'block';
+
+    startGame();
+}
+
+// ============================================================================
+// GAME FLOW
+// ============================================================================
+
+function startGame() {
+    console.log('startGame() called');
+
+    gameState.isGameStarted = true;
+    gameState.currentPeriod = 0;
+    gameState.currentValue = gameState.initialValue;
+    gameState.priceHistory = [100];
+
+    var strategyText = document.getElementById('strategyText');
+    if (strategyText) {
+        strategyText.innerHTML = ' Take profit at <strong style="color: green;">+' + gameState.upperBound + '%</strong>, ' +
+                                'Stop loss at <strong style="color: red;">' + gameState.lowerBound + '%</strong>';
+    }
+
+    updateDisplay();
+    updateChart();
+
+    var periodInfo = document.getElementById('periodInfo');
+    if (periodInfo) {
+        periodInfo.innerHTML = '<strong>Period 0:</strong> Your asset is worth $' + gameState.currentValue.toFixed(2) + '. Click "Continue (Next Period)" to begin.';
+    }
+}
+
+function nextPeriod() {
+    console.log('nextPeriod() called');
+
+    if (gameState.isGameOver) return;
+
+    gameState.decisionHistory.push({
+        period: gameState.currentPeriod,
+        action: 'continue',
+        price: gameState.currentValue,
+        returnPercent: calculateCurrentReturn()
+    });
+
+    gameState.currentPeriod++;
+    gameState.currentValue = calculateNextPrice(gameState.currentValue);
+    gameState.priceHistory.push(gameState.currentValue);
+
+    var newReturn = calculateCurrentReturn();
+    checkStrategyBounds(newReturn);
+
+    updateDisplay();
+    updateChart();
+
+    if (gameState.currentPeriod >= gameState.maxPeriods) {
+        endGame('completed');
+        return;
+    }
+}
+
+function stopGame() {
+    console.log('stopGame() called');
+
+    if (gameState.isGameOver) return;
+
+    gameState.decisionHistory.push({
+        period: gameState.currentPeriod,
+        action: 'stop',
+        price: gameState.currentValue,
+        returnPercent: calculateCurrentReturn()
+    });
+
+    endGame('manual_stop');
+}
+
+// ============================================================================
+// BOUNDARY WARNING MODAL
+// ============================================================================
+
+var pendingBoundaryReason = null;
+
+function showBoundaryWarning(message) {
+    var modal = document.getElementById('boundaryWarningModal');
+    var textElement = document.getElementById('boundaryWarningText');
+
+    if (modal && textElement) {
+        textElement.innerHTML = message;
+        modal.style.display = 'flex';
+    }
+}
+
+function hideBoundaryWarning() {
+    var modal = document.getElementById('boundaryWarningModal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
+}
+
+function handleBoundaryWarning(continueGame) {
+    hideBoundaryWarning();
+
+    if (!continueGame && pendingBoundaryReason) {
+        endGame(pendingBoundaryReason);
+    }
+
+    pendingBoundaryReason = null;
+}
+
+function checkStrategyBounds(currentReturn) {
+    var boundaryReached = false;
+    var reason = null;
+
+    if (currentReturn >= gameState.upperBound) {
+        boundaryReached = true;
+        reason = 'upper_bound';
+    } else if (currentReturn <= gameState.lowerBound) {
+        boundaryReached = true;
+        reason = 'lower_bound';
+    }
+
+    if (boundaryReached) {
+        var prevReturn = gameState.priceHistory.length > 1 ?
+            ((gameState.priceHistory[gameState.priceHistory.length - 2] - gameState.initialValue) / gameState.initialValue * 100) : 0;
+
+        var wasAlreadyPastBound = (reason === 'upper_bound' && prevReturn >= gameState.upperBound) ||
+                                   (reason === 'lower_bound' && prevReturn <= gameState.lowerBound);
+
+        if (!wasAlreadyPastBound && !gameState.boundaryWarningShown) {
+            gameState.boundaryWarningShown = true;
+            pendingBoundaryReason = reason;
+
+            var boundaryType = reason === 'upper_bound' ? 'upper (take profit)' : 'lower (stop loss)';
+            var boundaryValue = reason === 'upper_bound' ? '<strong>+' + gameState.upperBound + '%</strong>' : '<strong>' + gameState.lowerBound + '%</strong>';
+
+            var message = 'You have reached your pre-determined ' + boundaryType + ' boundary of ' + boundaryValue + '.<br><br>';
+            message += 'According to your strategy, this is where you planned to stop.<br><br>';
+            message += '<strong>Are you sure you want to continue playing?</strong>';
+
+            showBoundaryWarning(message);
+        }
+
+        if (wasAlreadyPastBound) {
+            gameState.strategyViolations.push({
+                period: gameState.currentPeriod,
+                bound: reason,
+                returnPercent: currentReturn
+            });
+        }
+    }
+}
+
+function endGame(reason) {
+    console.log('endGame() called with reason:', reason);
+
+    gameState.isGameOver = true;
+    gameState.exitReason = reason;
+    gameState.exitPeriod = gameState.currentPeriod;
+    gameState.finalReturn = calculateCurrentReturn();
+
+    var gameControls = document.getElementById('gameControls');
+    if (gameControls) gameControls.style.display = 'none';
+
+    showFinalResults();
+}
+
+// ============================================================================
+// DISPLAY UPDATES
+// ============================================================================
+
+function calculateCurrentReturn() {
+    return ((gameState.currentValue - gameState.initialValue) / gameState.initialValue) * 100;
+}
+
+function updateDisplay() {
+    console.log('updateDisplay() called');
+
+    var currentReturn = calculateCurrentReturn();
+    var returnColor = currentReturn >= 0 ? 'green' : 'red';
+
+    var periodDisplay = document.getElementById('periodDisplay');
+    if (periodDisplay) {
+        periodDisplay.textContent = 'Period ' + gameState.currentPeriod + ' of ' + gameState.maxPeriods;
+    }
+
+    var currentValueDisplay = document.getElementById('currentValue');
+    if (currentValueDisplay) {
+        currentValueDisplay.innerHTML = 'Current Value: <strong>$' + gameState.currentValue.toFixed(2) + '</strong>';
+    }
+
+    var currentReturnDisplay = document.getElementById('currentReturn');
+    if (currentReturnDisplay) {
+        currentReturnDisplay.innerHTML = 'Return: <strong style="color: ' + returnColor + ';">' +
+            (currentReturn >= 0 ? '+' : '') + currentReturn.toFixed(2) + '%</strong>';
+    }
+
+    updatePriceHistory();
+}
+
+function updatePriceHistory() {
+    var priceHistory = document.getElementById('priceHistory');
+    if (!priceHistory) return;
+
+    var historyHTML = '<strong>Price History:</strong><br>';
+    historyHTML += '<div style="font-family: monospace; font-size: 12px;">';
+
+    for (var i = 0; i < gameState.priceHistory.length; i++) {
+        var price = gameState.priceHistory[i];
+        var ret = ((price - gameState.initialValue) / gameState.initialValue) * 100;
+        var retColor = ret >= 0 ? 'green' : 'red';
+
+        historyHTML += 'Period ' + i + ': $' + price.toFixed(2) + ' ';
+        historyHTML += '<span style="color: ' + retColor + ';">(' + (ret >= 0 ? '+' : '') + ret.toFixed(2) + '%)</span><br>';
+    }
+
+    historyHTML += '</div>';
+    priceHistory.innerHTML = historyHTML;
+}
+
+// ============================================================================
+// PLOTLY CHART
+// ============================================================================
+
+function updateChart() {
+    console.log('updateChart() called');
+
+    if (typeof Plotly === 'undefined') {
+        console.log('Plotly not loaded yet, waiting...');
+        setTimeout(updateChart, 100);
+        return;
+    }
+
+    var chartDiv = document.getElementById('priceChart');
+    if (!chartDiv) {
+        console.error('Chart div not found');
+        return;
+    }
+
+    var minPrice = Math.min.apply(null, gameState.priceHistory);
+    var maxPrice = Math.max.apply(null, gameState.priceHistory);
+    var yMin = 50;
+    var yMax = 150;
+
+    if (minPrice < yMin) yMin = Math.floor(minPrice - 10);
+    if (maxPrice > yMax) yMax = Math.ceil(maxPrice + 10);
+
+    var periods = [];
+    for (var i = 0; i < gameState.priceHistory.length; i++) {
+        periods.push(i);
+    }
+
+    var trace = {
+        x: periods,
+        y: gameState.priceHistory,
+        type: 'scatter',
+        mode: 'lines+markers',
+        name: 'Asset Price',
+        line: {
+            color: '#2c3e50',
+            width: 3
+        },
+        marker: {
+            size: 8,
+            color: '#2c3e50',
+            line: {
+                color: '#ffffff',
+                width: 2
+            }
+        }
+    };
+
+    var markerColors = [];
+    var markerSizes = [];
+    for (var i = 0; i < gameState.priceHistory.length; i++) {
+        if (i === gameState.priceHistory.length - 1) {
+            markerColors.push('#3498db');
+            markerSizes.push(12);
+        } else {
+            markerColors.push('#2c3e50');
+            markerSizes.push(8);
+        }
+    }
+    trace.marker.color = markerColors;
+    trace.marker.size = markerSizes;
+
+    var data = [trace];
+
+    var upperBoundPrice = gameState.initialValue * (1 + gameState.upperBound / 100);
+    var lowerBoundPrice = gameState.initialValue * (1 + gameState.lowerBound / 100);
+
+    var isMobile = window.innerWidth <= 768;
+    var titleSize = isMobile ? 14 : 18;
+    var axisLabelSize = isMobile ? 11 : 14;
+    var tickFontSize = isMobile ? 9 : 12;
+
+    var layout = {
+        shapes: [
+            {
+                type: 'line',
+                x0: -0.5,
+                x1: gameState.maxPeriods + 0.5,
+                y0: upperBoundPrice,
+                y1: upperBoundPrice,
+                line: {
+                    color: 'green',
+                    width: 2,
+                    dash: 'dash'
+                }
+            },
+            {
+                type: 'line',
+                x0: -0.5,
+                x1: gameState.maxPeriods + 0.5,
+                y0: lowerBoundPrice,
+                y1: lowerBoundPrice,
+                line: {
+                    color: 'red',
+                    width: 2,
+                    dash: 'dash'
+                }
+            }
+        ],
+        title: {
+            text: 'Asset Price Over Time',
+            font: {
+                family: 'Times New Roman, Times, serif',
+                size: titleSize,
+                color: '#2c3e50'
+            }
+        },
+        xaxis: {
+            title: {
+                text: 'Period',
+                font: {
+                    family: 'Times New Roman, Times, serif',
+                    size: axisLabelSize,
+                    color: '#2c3e50'
+                }
+            },
+            range: [-0.5, gameState.maxPeriods + 0.5],
+            gridcolor: 'rgba(0, 0, 0, 0.1)',
+            showline: true,
+            linewidth: 2,
+            linecolor: '#2c3e50',
+            tickfont: {
+                size: tickFontSize
+            }
+        },
+        yaxis: {
+            title: {
+                text: 'Price ($)',
+                font: {
+                    family: 'Times New Roman, Times, serif',
+                    size: axisLabelSize,
+                    color: '#2c3e50'
+                }
+            },
+            range: [yMin, yMax],
+            gridcolor: 'rgba(0, 0, 0, 0.1)',
+            showline: true,
+            linewidth: 2,
+            linecolor: '#2c3e50',
+            tickformat: '$,.0f',
+            tickfont: {
+                size: tickFontSize
+            }
+        },
+        plot_bgcolor: '#ffffff',
+        paper_bgcolor: '#ffffff',
+        showlegend: false,
+        margin: isMobile ? {
+            l: 45,
+            r: 25,
+            t: 50,
+            b: 45
+        } : {
+            l: 60,
+            r: 40,
+            t: 60,
+            b: 60
+        },
+        font: {
+            family: 'Times New Roman, Times, serif',
+            size: tickFontSize,
+            color: '#2c3e50'
+        }
+    };
+
+    var config = {
+        displayModeBar: false,
+        responsive: true,
+        displaylogo: false
+    };
+
+    Plotly.newPlot(chartDiv, data, layout, config);
+
+    window.addEventListener('resize', function() {
+        if (chartDiv && typeof Plotly !== 'undefined') {
+            Plotly.Plots.resize(chartDiv);
+        }
+    });
+
+    console.log('Chart updated successfully');
+}
+
+// ============================================================================
+// FINAL RESULTS
+// ============================================================================
+
+function showFinalResults() {
+    var reasonText = '';
+    switch(gameState.exitReason) {
+        case 'upper_bound':
+            reasonText = 'Your upper bound was reached.';
+            break;
+        case 'lower_bound':
+            reasonText = 'Your lower bound was reached.';
+            break;
+        case 'manual_stop':
+            reasonText = 'You chose to stop the game.';
+            break;
+        case 'completed':
+            reasonText = 'You played all 20 periods.';
+            break;
+    }
+
+    var finalReturnColor = gameState.finalReturn >= 0 ? 'green' : 'red';
+
+    var resultsHTML = '<div style="background-color: #e7f3ff; border: 2px solid #2196F3; padding: 20px; margin-top: 20px; border-radius: 10px;">';
+    resultsHTML += '<h3>Game Over</h3>';
+    resultsHTML += '<p><strong>Reason:</strong> ' + reasonText + '</p>';
+    resultsHTML += '<p><strong>Periods Played:</strong> ' + gameState.exitPeriod + ' of ' + gameState.maxPeriods + '</p>';
+    resultsHTML += '<p><strong>Final Value:</strong> $' + gameState.currentValue.toFixed(2) + '</p>';
+    resultsHTML += '<p><strong>Final Return:</strong> <span style="color: ' + finalReturnColor + '; font-size: 18px; font-weight: bold;">';
+    resultsHTML += (gameState.finalReturn >= 0 ? '+' : '') + gameState.finalReturn.toFixed(2) + '%</span></p>';
+    resultsHTML += '<p><strong>Strategy Violations:</strong> ' + gameState.strategyViolations.length + '</p>';
+    resultsHTML += '<p style="margin-top: 20px;"><em>Thank you for playing!</em></p>';
+    resultsHTML += '</div>';
+
+    var finalResults = document.getElementById('finalResults');
+    if (finalResults) {
+        finalResults.innerHTML = resultsHTML;
+        finalResults.style.display = 'block';
+    }
+}
+
+// ============================================================================
+// INITIALIZATION
+// ============================================================================
+
+function initializeGame() {
+    console.log('initializeGame() called');
+
+    var strategySetup = document.getElementById('strategySetup');
+    var gameInterface = document.getElementById('gameInterface');
+    var finalResults = document.getElementById('finalResults');
+
+    if (strategySetup) strategySetup.style.display = 'block';
+    if (gameInterface) gameInterface.style.display = 'none';
+    if (finalResults) finalResults.style.display = 'none';
+
+    // Randomize soft commitment message (50/50 chance)
+    var softCommitmentCondition = Math.random() < 0.5 ? 'soft' : 'control';
+    console.log('Soft commitment condition:', softCommitmentCondition);
+
+    gameState.showSoftCommitmentMessage = (softCommitmentCondition === 'soft');
+
+    var softCommitmentMsg = document.getElementById('softCommitmentMessage');
+    if (softCommitmentMsg && gameState.showSoftCommitmentMessage) {
+        softCommitmentMsg.style.display = 'block';
+        console.log('Showing soft commitment message');
+    }
+
+    console.log('Game initialized');
+}
+
+// Wait for Plotly to load, then initialize
+window.addEventListener('load', function() {
+    if (typeof Plotly !== 'undefined') {
+        initializeGame();
+    } else {
+        console.log('Waiting for Plotly to load...');
+        setTimeout(initializeGame, 500);
+    }
+});
+
+console.log('TradingGame.js loaded successfully');
+</script>
+
+</body>
+</html>
