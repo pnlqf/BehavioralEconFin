@@ -1,6 +1,8 @@
 # Contents
 A repository for our exam project in Behavioral Finance (Irrationality, Economics and Finance: An Experimental Approach). 
-Repository contains the trading game and our report which was limited to 8 pages. Grade: 12 / A.
+Repository contains the trading game and our report which was limited to 8 pages.
+
+Course Description: https://kursuskatalog.cbs.dk/2025-2026/KAN-CEADV2402U.aspx
 
 # Abstract
 We document dynamic inconsistency in risky choice using an experimental trading game.
